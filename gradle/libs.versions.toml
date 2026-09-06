@@ -11,6 +11,7 @@ accompanistDrawable = "0.37.3"
 htmlText = "1.6.0"
 coroutinesAndroid = "1.10.2"
 xposedApi = "82"
+libxposedApi = "102.0.0"
 hiddenApiBypass = "6.1"
 mavericks = "3.1.0"
 junit = "4.13.2"
@@ -39,6 +40,7 @@ accompanist-drawablepainter = { group = "com.google.accompanist", name = "accomp
 compose-html-text = { group = "de.charlex.compose", name = "html-text", version.ref = "htmlText" }
 kotlinx-coroutines-android = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-android", version.ref = "coroutinesAndroid" }
 xposed-api = { group = "de.robv.android.xposed", name = "api", version.ref = "xposedApi" }
+libxposed-api = { group = "io.github.libxposed", name = "api", version.ref = "libxposedApi" }
 hiddenapibypass = { group = "org.lsposed.hiddenapibypass", name = "hiddenapibypass", version.ref = "hiddenApiBypass" }
 mavericks = { module = "com.airbnb.android:mavericks", version.ref = "mavericks" }
 mavericks-compose = { module = "com.airbnb.android:mavericks-compose", version.ref = "mavericks" }
