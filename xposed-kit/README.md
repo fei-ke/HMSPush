@@ -8,9 +8,10 @@ Hook-only Kotlin DSL with isolated adapters for:
 The module is self-contained and designed for standalone use and publication as
 an Android library.
 
-Member discovery and general reflection are deliberately out of scope. Resolve
-`Method` and `Constructor` instances with DexKit, libxposed-helper, or any other
-library, then pass the resulting `Executable` to this module.
+Member discovery and general reflection live in the sibling `reflect-kit`
+module. DexKit, libxposed-helper, or any other resolver can also provide
+`Method` and `Constructor` instances; pass the resulting `Executable` to this
+module.
 
 ## Entry usage
 

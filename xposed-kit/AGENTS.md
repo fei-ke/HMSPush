@@ -19,8 +19,9 @@ dependencies from application modules unless the user explicitly requests it.
   `java.lang.reflect.Executable`.
 - Do not add class/member discovery, field access, general reflection helpers,
   DexKit integration, configuration storage, or application-specific behavior.
-- Callers are responsible for resolving hook targets with DexKit,
-  libxposed-helper, standard reflection, or another library.
+- Callers are responsible for resolving hook targets with the sibling
+  `reflect-kit` module, DexKit, libxposed-helper, standard reflection, or
+  another library.
 - Keep `HookApi.kt` free of both `de.robv.android.xposed.*` and
   `io.github.libxposed.api.*` types.
 - Legacy API references belong only under the `compat.legacy` package.
