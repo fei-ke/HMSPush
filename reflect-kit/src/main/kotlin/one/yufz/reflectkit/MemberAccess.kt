@@ -65,6 +65,18 @@ fun Any.callMethod(methodName: String): Any? =
     javaClass.findMethod(methodName).call(this)
 
 /**
+ * Finds and invokes a method using legacy Xposed best-match rules from the runtime arguments.
+ *
+ * It considers assignable supertypes/interfaces plus primitive boxing and widening. Varargs are
+ * not expanded automatically; pass the array parameter explicitly, as legacy Xposed does.
+ */
+@Throws(NoSuchMethodException::class)
+fun Any.callMethod(methodName: String, vararg arguments: Any?): Any? {
+    return Reflectors[javaClass.classLoader].findRuntimeMethod(javaClass, methodName, arguments)
+        .call(this, *arguments)
+}
+
+/**
  * Finds and invokes this instance's exact-signature method. Parameter types are explicit
  * so overload resolution is deterministic; runtime argument values are never inspected.
  */
@@ -79,6 +91,13 @@ fun Any.callMethod(
 @Throws(NoSuchMethodException::class)
 fun Class<*>.callStaticMethod(methodName: String): Any? =
     findMethod(methodName).callStatic()
+
+/** Finds and invokes a static method using legacy Xposed best-match rules. */
+@Throws(NoSuchMethodException::class)
+fun Class<*>.callStaticMethod(methodName: String, vararg arguments: Any?): Any? {
+    return Reflectors[classLoader].findRuntimeMethod(this, methodName, arguments)
+        .callStatic(*arguments)
+}
 
 /**
  * Finds and invokes this class's exact-signature static method. Parameter types are explicit
@@ -100,6 +119,12 @@ fun <T> Class<T>.newInstance(
     parameterTypes: Array<out Class<*>>,
     vararg arguments: Any?,
 ): T = Reflectors[classLoader].findConstructor(this, *parameterTypes).construct(*arguments)
+
+/** Creates an instance using legacy Xposed best-match constructor rules. */
+@Throws(NoSuchMethodException::class)
+fun <T> Class<T>.newInstance(vararg arguments: Any?): T {
+    return Reflectors[classLoader].findRuntimeConstructor(this, arguments).construct(*arguments)
+}
 
 /** Gets this instance's field, including a field declared by a superclass. */
 @Throws(NoSuchFieldException::class)

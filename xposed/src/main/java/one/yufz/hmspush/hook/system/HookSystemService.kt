@@ -1,6 +1,5 @@
 package one.yufz.hmspush.hook.system
 
-import android.app.AndroidAppHelper
 import android.app.NotificationManager
 import android.content.Context
 import android.os.Binder
@@ -73,9 +72,9 @@ class HookSystemService {
                         }
                     }
                 }
-            } catch (e: NoSuchMethodError) {
+            } catch (e: NoSuchMethodException) {
                 //Samsung One UI 7 delete this method
-                XLog.d(TAG, "hook isCallerAndroid error, NoSuchMethodError")
+                XLog.d(TAG, "hook isCallerAndroid error, NoSuchMethodException")
             }
         }
 

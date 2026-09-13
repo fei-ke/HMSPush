@@ -8,7 +8,6 @@ import android.os.Binder
 import android.os.Build
 import android.os.Process
 import android.os.UserHandle
-import de.robv.android.xposed.XC_MethodHook
 import de.robv.android.xposed.XposedHelpers.findAndHookMethod
 import de.robv.android.xposed.XposedHelpers.findClass
 import de.robv.android.xposed.XposedHelpers.findMethodExact
@@ -18,6 +17,7 @@ import one.yufz.hmspush.common.HMS_PACKAGE_NAME
 import one.yufz.hmspush.hook.XLog
 import one.yufz.xposed.HookCallback
 import one.yufz.xposed.HookContext
+import one.yufz.xposed.HookParam
 import one.yufz.xposed.hook
 import one.yufz.xposed.hookMethod
 
@@ -42,7 +42,7 @@ object NmsPermissionHooker {
         return false
     }
 
-    private fun hookPermission(targetPackageNameParamIndex: Int, hookExtra: (XC_MethodHook.MethodHookParam.() -> Unit)? = null): HookCallback = {
+    private fun hookPermission(targetPackageNameParamIndex: Int, hookExtra: (HookParam.() -> Unit)? = null): HookCallback = {
         doBefore {
             if (tryHookPermission(args[targetPackageNameParamIndex] as String)) {
                 hookExtra?.invoke(this)
@@ -122,9 +122,9 @@ object NmsPermissionHooker {
                         "deleteNotificationChannel", String::class.java, Int::class.java, String::class.java, Int::class.java, Boolean::class.java,
                         callback = deleteNotificationChannelHook
                     )
-            } catch (e: NoSuchMethodError) {
+            } catch (e: NoSuchMethodException) {
                 //Samsung One UI 7 delete this method
-                XLog.d(TAG, "hook deleteNotificationChannel error, NoSuchMethodError")
+                XLog.d(TAG, "hook deleteNotificationChannel error, NoSuchMethodException")
             }
         } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             findClass("com.android.server.notification.PreferencesHelper", classINotificationManager.classLoader)
@@ -152,5 +152,4 @@ object NmsPermissionHooker {
             )
         }
     }
-
 }

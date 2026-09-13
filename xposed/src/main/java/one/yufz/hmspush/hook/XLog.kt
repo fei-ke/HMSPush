@@ -1,25 +1,24 @@
 package one.yufz.hmspush.hook
 
 import android.util.Log
-import de.robv.android.xposed.XC_MethodHook
-import de.robv.android.xposed.XposedBridge
+import one.yufz.xposed.XposedLogging
+import one.yufz.xposedkit.HookParam
 import java.lang.reflect.Method
 
 object XLog {
     fun d(tag: String, message: String?) {
-        XposedBridge.log("[HMSPush]  $tag  $message")
+        XposedLogging.log(Log.DEBUG, tag, message.toString())
     }
 
     fun i(tag: String, message: String?) {
-        XposedBridge.log("[HMSPush]  $tag  $message")
+        XposedLogging.log(Log.INFO, tag, message.toString())
     }
 
     fun e(tag: String, message: String?, throwable: Throwable?) {
-        i(tag, message)
-        i(tag, Log.getStackTraceString(throwable))
+        XposedLogging.log(Log.ERROR, tag, message.toString(), throwable)
     }
 
-    fun XC_MethodHook.MethodHookParam.logMethod(tag: String, stackTrace: Boolean = false) {
+    fun HookParam.logMethod(tag: String, stackTrace: Boolean = false) {
         d(tag, "╔═══════════════════════════════════════════════════════")
         d(tag, method.toString())
         d(tag, "${method.name} called with ${args.contentDeepToString()}")

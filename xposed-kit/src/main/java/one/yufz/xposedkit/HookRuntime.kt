@@ -53,7 +53,7 @@ internal object HookDispatch {
         val originalArguments = arguments.copyOf()
         val param = HookParam(
             method = executable,
-            thisObject = thisObject,
+            receiver = thisObject,
             args = arguments,
             extras = extras,
             initialOutcome = null,
@@ -93,7 +93,7 @@ internal object HookDispatch {
         val action = hook.context.afterAction ?: return initialOutcome
         val param = HookParam(
             method = executable,
-            thisObject = thisObject,
+            receiver = thisObject,
             args = arguments,
             extras = extras,
             initialOutcome = initialOutcome,

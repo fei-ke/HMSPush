@@ -191,6 +191,59 @@ class ReflectorTest {
     }
 
     @Test
+    fun `runtime method lookup follows Xposed best-match rules`() {
+        val target = RuntimeTarget()
+
+        assertEquals("string:value", target.callMethod("reference", "value"))
+        assertEquals("char-sequence:value", target.callMethod("reference", StringBuilder("value")))
+        assertEquals("int:2", target.callMethod("numeric", 2))
+        assertEquals("long:3", target.callMethod("widen", 3.toByte()))
+        assertSame(
+            reflector.findRuntimeMethod(RuntimeTarget::class.java, "reference", arrayOf("value")),
+            reflector.findRuntimeMethod(RuntimeTarget::class.java, "reference", arrayOf("value")),
+        )
+    }
+
+    @Test
+    fun `runtime lookup accepts null references and excludes primitive nulls`() {
+        val target = RuntimeTarget()
+
+        val nullArgument: Array<Any?> = arrayOf(null)
+        assertEquals("null", target.callMethod("nullable", *nullArgument))
+        assertThrows(NoSuchMethodException::class.java) {
+            target.callMethod("numeric", *nullArgument)
+        }
+    }
+
+    @Test
+    fun `runtime lookup does not expand varargs or select private superclass methods`() {
+        val target = RuntimeTarget()
+
+        assertThrows(NoSuchMethodException::class.java) {
+            target.callMethod("join", "a", "b")
+        }
+        assertEquals("a,b", target.callMethod("join", arrayOf("a", "b")))
+        assertThrows(NoSuchMethodException::class.java) {
+            RuntimeChild().callMethod("privateParent", "value")
+        }
+    }
+
+    @Test
+    fun `runtime static calls constructors and bridges use the same matching rules`() {
+        assertEquals(
+            "static-char-sequence:value",
+            RuntimeTarget::class.java.callStaticMethod("staticReference", StringBuilder("value")),
+        )
+        assertEquals("char-sequence:value", RuntimeConstructed::class.java.newInstance(StringBuilder("value")).value)
+        assertEquals("int:2", RuntimeConstructed::class.java.newInstance(2).value)
+        assertThrows(NoSuchMethodException::class.java) {
+            RuntimeConstructed::class.java.newInstance("a", "b")
+        }
+        assertEquals("a,b", RuntimeConstructed::class.java.newInstance(arrayOf("a", "b")).value)
+        assertEquals("runtime-child", RuntimeGenericChild().callMethod("value"))
+    }
+
+    @Test
     fun `class convenience extensions use exact signatures`() {
         val child = Child::class.java.newInstance(
             arrayOf(Int::class.javaPrimitiveType!!),
@@ -265,6 +318,49 @@ class ReflectorTest {
 
     private class GenericChild : GenericParent<String>() {
         override fun bridged(): String = "child"
+    }
+
+    private class RuntimeTarget {
+        private fun reference(value: CharSequence): String = "char-sequence:$value"
+
+        private fun reference(value: String): String = "string:$value"
+
+        private fun numeric(value: Int): String = "int:$value"
+
+        private fun widen(value: Long): String = "long:$value"
+
+        private fun nullable(value: Any?): String = "$value"
+
+        private fun join(vararg values: String): String = values.joinToString(",")
+
+        companion object {
+            @JvmStatic
+            private fun staticReference(value: CharSequence): String = "static-char-sequence:$value"
+        }
+    }
+
+    private open class RuntimeParent {
+        private fun privateParent(value: CharSequence): String = "parent:$value"
+    }
+
+    private class RuntimeChild : RuntimeParent()
+
+    private class RuntimeConstructed private constructor(
+        val value: String,
+    ) {
+        private constructor(value: CharSequence) : this("char-sequence:$value")
+
+        private constructor(value: Int) : this("int:$value")
+
+        private constructor(vararg values: String) : this(values.joinToString(","))
+    }
+
+    private open class RuntimeGenericParent<T> {
+        open fun value(): T? = null
+    }
+
+    private class RuntimeGenericChild : RuntimeGenericParent<String>() {
+        override fun value(): String = "runtime-child"
     }
 
     private fun Class<*>.ownerDescriptor(): String = "L${name.replace('.', '/')};"

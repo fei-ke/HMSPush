@@ -20,7 +20,9 @@ class Reflector @JvmOverloads constructor(
 ) {
     private val classCache = ConcurrentHashMap<String, Class<*>>()
     private val methodCache = ConcurrentHashMap<MethodKey, Method>()
+    private val bestMethodCache = ConcurrentHashMap<BestMethodKey, Method>()
     private val constructorCache = ConcurrentHashMap<ConstructorKey, Constructor<*>>()
+    private val bestConstructorCache = ConcurrentHashMap<BestConstructorKey, Constructor<*>>()
     private val fieldCache = ConcurrentHashMap<FieldKey, Field>()
 
     /** Loads a class without triggering its static initializer. */
@@ -100,6 +102,42 @@ class Reflector @JvmOverloads constructor(
         findMethod(descriptor)
     } catch (_: ReflectiveOperationException) {
         null
+    }
+
+    /**
+     * Finds a method using legacy Xposed best-match rules derived from [arguments].
+     *
+     * Only successful resolutions are cached; a later dynamically added member remains visible
+     * after an earlier miss.
+     */
+    @Throws(NoSuchMethodException::class)
+    internal fun findRuntimeMethod(
+        owner: Class<*>,
+        name: String,
+        arguments: Array<out Any?>,
+    ): Method {
+        require(name.isNotBlank()) { "Method name must not be blank" }
+        val parameterTypes = arguments.map { it?.javaClass }
+        val key = BestMethodKey(owner, name, parameterTypes)
+        bestMethodCache[key]?.let { return it }
+
+        val resolved = resolveBestMethod(owner, name, parameterTypes.toTypedArray())
+        return bestMethodCache.putIfAbsent(key, resolved) ?: resolved
+    }
+
+    /** Finds a constructor using legacy Xposed best-match rules derived from [arguments]. */
+    @Suppress("UNCHECKED_CAST")
+    @Throws(NoSuchMethodException::class)
+    internal fun <T> findRuntimeConstructor(
+        owner: Class<T>,
+        arguments: Array<out Any?>,
+    ): Constructor<T> {
+        val parameterTypes = arguments.map { it?.javaClass }
+        val key = BestConstructorKey(owner, parameterTypes)
+        bestConstructorCache[key]?.let { return it as Constructor<T> }
+
+        val resolved = resolveBestConstructor(owner, parameterTypes.toTypedArray())
+        return (bestConstructorCache.putIfAbsent(key, resolved) ?: resolved) as Constructor<T>
     }
 
     /** Finds a constructor declared by [owner]. Constructors are never inherited. */
@@ -199,7 +237,9 @@ class Reflector @JvmOverloads constructor(
     fun clearCache() {
         classCache.clear()
         methodCache.clear()
+        bestMethodCache.clear()
         constructorCache.clear()
+        bestConstructorCache.clear()
         fieldCache.clear()
     }
 
@@ -394,10 +434,21 @@ class Reflector @JvmOverloads constructor(
         val mode: SearchMode,
     )
 
+    private data class BestMethodKey(
+        val owner: Class<*>,
+        val name: String,
+        val parameterTypes: List<Class<*>?>,
+    )
+
     private data class ConstructorKey(
         val owner: Class<*>,
         val parameterTypes: List<Class<*>> = emptyList(),
         val descriptor: String? = null,
+    )
+
+    private data class BestConstructorKey(
+        val owner: Class<*>,
+        val parameterTypes: List<Class<*>?>,
     )
 
     private data class FieldKey(

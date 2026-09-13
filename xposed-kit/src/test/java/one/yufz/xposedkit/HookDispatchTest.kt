@@ -2,6 +2,7 @@ package one.yufz.xposedkit
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertSame
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class HookDispatchTest {
@@ -115,8 +116,34 @@ class HookDispatchTest {
         assertEquals(false, beforeCalled)
     }
 
+    @Test
+    fun staticHookFailsWhenCallbackReadsThisObject() {
+        val staticExecutable = Target::class.java.getDeclaredMethod("staticValue")
+        val hook = prepareHook {
+            doBefore { thisObject }
+        }
+
+        val decision = HookDispatch.before(
+            hook,
+            staticExecutable,
+            null,
+            emptyArray(),
+            mutableMapOf(),
+            CallbackErrorPolicy.PASSTHROUGH,
+        ) { error("must not report") }
+
+        val failure = (decision as HookDecision.Throw).throwable
+        assertTrue(failure is IllegalStateException)
+        assertTrue(checkNotNull(failure.message).contains("static"))
+    }
+
     @Suppress("unused")
     private class Target {
         fun value(input: String): String = input
+
+        companion object {
+            @JvmStatic
+            fun staticValue() = Unit
+        }
     }
 }

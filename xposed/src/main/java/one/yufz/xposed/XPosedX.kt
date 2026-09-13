@@ -1,112 +1,86 @@
 package one.yufz.xposed
 
-
-import de.robv.android.xposed.XC_MethodHook
+import android.util.Log
 import de.robv.android.xposed.XposedBridge
-import de.robv.android.xposed.XposedHelpers
+import one.yufz.reflectkit.callMethod as reflectCallMethod
+import one.yufz.reflectkit.callStaticMethod as reflectCallStaticMethod
+import one.yufz.reflectkit.findClass as reflectFindClass
+import one.yufz.reflectkit.findField as reflectFindField
+import one.yufz.reflectkit.findMethod
+import one.yufz.reflectkit.newInstance as reflectNewInstance
+import one.yufz.reflectkit.Reflectors
+import one.yufz.xposedkit.hook as hookWithKit
 import java.lang.reflect.Member
 import java.lang.reflect.Method
 
+typealias HookCallback = one.yufz.xposedkit.HookCallback
+typealias HookContext = one.yufz.xposedkit.HookContext
+typealias HookParam = one.yufz.xposedkit.HookParam
+typealias HookHandle = one.yufz.xposedkit.HookHandle
 
+/** Framework-independent sink used by module code that needs Xposed-style logging. */
+fun interface XposedLogSink {
+    fun log(priority: Int, tag: String, message: String, throwable: Throwable?)
+}
+
+/**
+ * Keeps logging out of shared hook callbacks, whose backend can be legacy Xposed or libxposed.
+ * Each framework entry installs its own sink before any hooks are registered.
+ */
+object XposedLogging {
+    private val androidLogSink = XposedLogSink { priority, tag, message, throwable ->
+        if (throwable == null) {
+            Log.println(priority, tag, message)
+        } else {
+            Log.println(priority, tag, "$message\n${Log.getStackTraceString(throwable)}")
+        }
+    }
+
+    @Volatile
+    private var sink: XposedLogSink = androidLogSink
+
+    fun initialize(sink: XposedLogSink) {
+        this.sink = sink
+    }
+
+    fun log(priority: Int, tag: String, message: String, throwable: Throwable? = null) {
+        sink.log(priority, tag, message, throwable)
+    }
+}
+
+/** Calls an instance method using legacy Xposed best-match rules. */
 fun Any.callMethod(methodName: String, vararg args: Any): Any? =
-    XposedHelpers.callMethod(this, methodName, *args)
+    reflectCallMethod(methodName, *args)
 
-fun Any.callMethod(methodName: String, parameterTypes: Array<Class<*>>, vararg args: Any): Any? =
-    XposedHelpers.callMethod(this, methodName, parameterTypes, *args)
-
+/** Calls a static method using legacy Xposed best-match rules. */
 fun Class<*>.callStaticMethod(methodName: String, vararg args: Any): Any? =
-    XposedHelpers.callStaticMethod(this, methodName, *args)
-
-fun Class<*>.callStaticMethod(
-    methodName: String,
-    parameterTypes: Array<Class<*>>,
-    vararg args: Any
-): Any? = XposedHelpers.callStaticMethod(this, methodName, parameterTypes, *args)
-
-typealias HookAction = XC_MethodHook.MethodHookParam.() -> Unit
-typealias ReplaceAction = XC_MethodHook.MethodHookParam.() -> Any?
-typealias HookCallback = HookContext.() -> Unit
+    reflectCallStaticMethod(methodName, *args)
 
 fun Class<*>.hookMethod(methodName: String, vararg parameterTypes: Class<*>, callback: HookCallback) =
-    XposedHelpers.findAndHookMethod(this, methodName, *parameterTypes, MethodHook(callback))
+    findMethod(methodName, *parameterTypes).hookWithKit(callback = callback)
 
 fun Class<*>.hookConstructor(vararg parameterTypes: Class<*>, callback: HookCallback) =
-    XposedHelpers.findAndHookConstructor(this, *parameterTypes, MethodHook(callback))
+    Reflectors[classLoader].findConstructor(this, *parameterTypes).hookWithKit(callback = callback)
 
 fun Class<*>.hookAllConstructor(callback: HookCallback) =
-    XposedBridge.hookAllConstructors(this, MethodHook(callback))
+    declaredConstructors.mapTo(linkedSetOf()) { it.hookWithKit(callback = callback) }
 
 fun hookMethod(className: String, classLoader: ClassLoader, methodName: String, vararg parameterTypes: Class<*>, callback: HookCallback) =
-    XposedHelpers.findAndHookMethod(className, classLoader, methodName, *parameterTypes, MethodHook(callback))
+    classLoader.findClass(className).hookMethod(methodName, *parameterTypes, callback = callback)
 
-fun hookConstructor(className: String, classLoader: ClassLoader, methodName: String, vararg parameterTypes: Class<*>, callback: HookCallback) =
-    XposedHelpers.findAndHookConstructor(className, classLoader, methodName, *parameterTypes, MethodHook(callback))
-
-fun Method.hook(callback: HookCallback) = XposedBridge.hookMethod(this, MethodHook(callback))
+fun Method.hook(callback: HookCallback): HookHandle = hookWithKit(callback = callback)
 
 fun Class<*>.hookAllMethods(methodName: String, callback: HookCallback) =
-    XposedBridge.hookAllMethods(this, methodName, MethodHook(callback))
+    declaredMethods
+        .asSequence()
+        .filter { it.name == methodName }
+        .map { it.hookWithKit(callback = callback) }
+        .toCollection(linkedSetOf())
 
-class MethodHook(callback: HookCallback) : XC_MethodHook() {
-    private val context = HookContext(this).apply(callback)
+/** Calls a constructor using legacy Xposed best-match rules. */
+fun Class<*>.newInstance(vararg args: Any): Any = reflectNewInstance(*args)
 
-    override fun beforeHookedMethod(param: MethodHookParam) {
-        super.beforeHookedMethod(param)
-
-        context.replaceAction?.let {
-            try {
-                param.result = it.invoke(param)
-            } catch (t: Throwable) {
-                param.throwable = t
-            }
-            return
-        }
-
-        context.beforeAction?.invoke(param)
-    }
-
-    override fun afterHookedMethod(param: MethodHookParam) {
-        super.afterHookedMethod(param)
-        context.afterAction?.invoke(param)
-    }
-
-}
-
-class HookContext(private val methodHook: MethodHook) {
-    internal var beforeAction: HookAction? = null
-        private set
-
-    internal var afterAction: HookAction? = null
-        private set
-
-    internal var replaceAction: ReplaceAction? = null
-        private set
-
-    fun doBefore(action: HookAction) {
-        this.beforeAction = action
-    }
-
-    fun doAfter(action: HookAction) {
-        this.afterAction = action
-    }
-
-    fun replace(action: ReplaceAction) {
-        this.replaceAction = action
-    }
-
-    fun XC_MethodHook.MethodHookParam.unhook() {
-        XposedBridge.unhookMethod(this.method, methodHook)
-    }
-}
-
-fun Class<*>.newInstance(vararg args: Any): Any = XposedHelpers.newInstance(this, *args)
-
-fun Class<*>.newInstance(parameterTypes: Array<Class<*>>, vararg args: Any): Any =
-    XposedHelpers.newInstance(this, parameterTypes, *args)
-
-fun ClassLoader.findClass(className: String): Class<*> = XposedHelpers.findClass(className, this)
-
-inline fun <reified T> Any.getOrNull(name: String): T? = getField(name, T::class.java)
+fun ClassLoader.findClass(className: String): Class<*> = reflectFindClass(className)
 
 inline operator fun <reified T> Any.get(name: String): T = getField(name, T::class.java)!!
 
@@ -151,7 +125,7 @@ fun <T> Any.setField(name: String, value: T?, fieldClass: Class<T>) {
     }
 }
 
-private fun findField(clazz: Class<*>, fieldName: String) = XposedHelpers.findField(clazz, fieldName)
+private fun findField(clazz: Class<*>, fieldName: String) = clazz.reflectFindField(fieldName)
 
 
 private val method_deoptimizeMethod = try {

@@ -104,7 +104,7 @@ class HookContext internal constructor() {
 /** Framework-neutral counterpart of XC_MethodHook.MethodHookParam. */
 class HookParam internal constructor(
     val method: Executable,
-    val thisObject: Any?,
+    private val receiver: Any?,
     /** Mutate array elements to change arguments before target execution. */
     val args: Array<Any?>,
     /** Per-invocation state shared between before/replace and after callbacks. */
@@ -112,6 +112,17 @@ class HookParam internal constructor(
     initialOutcome: HookOutcome?,
     private val control: HookControl,
 ) {
+    /**
+     * Receiver of an instance method or constructor.
+     *
+     * Static methods have no receiver. Accessing this property from their callbacks is a caller
+     * error and fails immediately instead of propagating a nullable value through hook code.
+     */
+    val thisObject: Any
+        get() = checkNotNull(receiver) {
+            "${method.declaringClass.name}#${method.name} is static and has no thisObject"
+        }
+
     private var outcome: HookOutcome? = initialOutcome
     private var outcomeChanged: Boolean = false
 

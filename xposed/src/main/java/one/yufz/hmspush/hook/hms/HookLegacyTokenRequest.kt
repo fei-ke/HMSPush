@@ -47,8 +47,9 @@ object HookLegacyTokenRequest {
 
             method.hook {
                 doAfter {
-                    if (args[0].javaClass == classTokenResp) {
-                        mockReceive(thisObject, args[0])
+                    val response = checkNotNull(args[0])
+                    if (response.javaClass == classTokenResp) {
+                        mockReceive(thisObject, response)
                     }
                 }
             }

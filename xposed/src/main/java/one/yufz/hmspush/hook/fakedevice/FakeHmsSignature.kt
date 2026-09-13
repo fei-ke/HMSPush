@@ -3,19 +3,18 @@ package one.yufz.hmspush.hook.fakedevice
 import android.content.pm.PackageInfo
 import android.util.Base64
 import dalvik.system.DexClassLoader
-import de.robv.android.xposed.XC_MethodHook.Unhook
-import de.robv.android.xposed.XposedHelpers
 import de.robv.android.xposed.callbacks.XC_LoadPackage
 import one.yufz.hmspush.common.HMS_CORE_SIGNATURE
 import one.yufz.hmspush.common.HMS_PACKAGE_NAME
 import one.yufz.hmspush.hook.XLog
 import one.yufz.xposed.*
+import one.yufz.xposedkit.HookHandle
 
 object FakeHmsSignature {
     private const val TAG = "FakeHmsSignature"
 
     private var verifyApkHashHooked = false
-    private var verifyApkHashUnhook: Unhook? = null
+    private var verifyApkHashUnhook: HookHandle? = null
 
     fun hook(lpparam: XC_LoadPackage.LoadPackageParam) {
         XLog.d(TAG, "hook() called with: processName = ${lpparam.processName}")
@@ -53,10 +52,10 @@ object FakeHmsSignature {
 
             verifyApkHashHooked = true
             verifyApkHashUnhook?.unhook()
-        } catch (e: XposedHelpers.ClassNotFoundError) {
-            XLog.d(TAG, "tryHookVerifyApkHash: ClassNotFoundError")
-        } catch (e: NoSuchMethodError) {
-            XLog.d(TAG, "tryHookVerifyApkHash: NoSuchMethodError")
+        } catch (e: ClassNotFoundException) {
+            XLog.d(TAG, "tryHookVerifyApkHash: class not found")
+        } catch (e: NoSuchMethodException) {
+            XLog.d(TAG, "tryHookVerifyApkHash: method not found")
         } catch (e: Throwable) {
             //ignore
         }
