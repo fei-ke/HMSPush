@@ -1,8 +1,8 @@
 package one.yufz.hmspush.hook.hms.dummy
 
+import one.yufz.xposedkit.currentApplication
 import android.app.Activity
 import android.app.ActivityManager
-import android.app.AndroidAppHelper
 import android.app.Application
 import android.os.Bundle
 import one.yufz.hmspush.common.HMS_CORE_DUMMY_ACTIVITY
@@ -26,7 +26,7 @@ object HookDummyActivityTask {
         application.registerActivityLifecycleCallbacks(object : Application.ActivityLifecycleCallbacks {
             override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) {
                 if (activity.javaClass.name == HMS_CORE_DUMMY_ACTIVITY) {
-                    val activityManager = AndroidAppHelper.currentApplication().getSystemService(ActivityManager::class.java)
+                    val activityManager = currentApplication().getSystemService(ActivityManager::class.java)
                     activityManager.appTasks.find { it.taskInfo.id == activity.taskId }?.let {
                         it.setExcludeFromRecents(false)
                         XLog.d(TAG, "task: ${it.taskInfo}")

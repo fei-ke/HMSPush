@@ -6,18 +6,19 @@ import android.os.Bundle
 import android.view.View
 import android.view.Window
 import android.view.WindowManager
-import de.robv.android.xposed.XposedHelpers
 import one.yufz.hmspush.common.FLAG_HMS_DUMMY_HOOKED
 import one.yufz.hmspush.common.HMS_CORE_DUMMY_ACTIVITY
 import one.yufz.hmspush.hook.XLog
 import one.yufz.xposed.findClass
 import one.yufz.xposed.hookMethod
+import java.util.Collections
+import java.util.WeakHashMap
 
 
 object HookDummyActivity {
     private const val TAG = "HookDummyActivity"
 
-    private const val KEY_IGNORE_FIRST_FINISH = "ignore_first_finish"
+    private val ignoredFirstFinish = Collections.synchronizedMap(WeakHashMap<Activity, Boolean>())
 
     fun hook(classLoader: ClassLoader) {
         XLog.d(TAG, "hook() called")
@@ -28,8 +29,8 @@ object HookDummyActivity {
         classDummyActivity.hookMethod("onCreate", Bundle::class.java) {
             doBefore {
                 XLog.d(TAG, "onCreate doBefore() called")
-                XposedHelpers.setAdditionalInstanceField(thisObject, KEY_IGNORE_FIRST_FINISH, true)
                 val activity = thisObject as Activity
+                ignoredFirstFinish[activity] = true
                 activity.setTheme(android.R.style.Theme_Material_Light_NoActionBar)
                 if (args[0] != null) {
                     args[0] = null
@@ -55,7 +56,7 @@ object HookDummyActivity {
             doBefore {
                 val activity = this.thisObject as Activity
                 val hooked = activity.intent.getBooleanExtra(FLAG_HMS_DUMMY_HOOKED, false)
-                val ignoreFirstFinish = XposedHelpers.getAdditionalInstanceField(activity, KEY_IGNORE_FIRST_FINISH) != null
+                val ignoreFirstFinish = ignoredFirstFinish[activity] == true
 
                 XLog.d(TAG, "finish() called, hooked = $hooked , ignoreFirstFinish = $ignoreFirstFinish")
 
@@ -64,7 +65,7 @@ object HookDummyActivity {
                 }
 
                 if (ignoreFirstFinish) {
-                    XposedHelpers.removeAdditionalInstanceField(activity, KEY_IGNORE_FIRST_FINISH)
+                    ignoredFirstFinish.remove(activity)
                 }
             }
         }

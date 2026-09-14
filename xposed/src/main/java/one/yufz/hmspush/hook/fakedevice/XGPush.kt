@@ -1,6 +1,6 @@
 package one.yufz.hmspush.hook.fakedevice
 
-import de.robv.android.xposed.callbacks.XC_LoadPackage
+import one.yufz.xposedkit.HookTarget
 import one.yufz.hmspush.hook.XLog
 import one.yufz.xposed.findClass
 import one.yufz.xposed.hook
@@ -10,8 +10,8 @@ open class XGPush : IFakeDevice {
         private const val TAG = "FakeForXGPush"
     }
 
-    override fun fake(lpparam: XC_LoadPackage.LoadPackageParam): Boolean {
-        val classLoader = lpparam.classLoader
+    override fun fake(target: HookTarget): Boolean {
+        val classLoader = target.classLoader
 
         XLog.d(TAG, "fake() called with: classLoader = $classLoader")
 

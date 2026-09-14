@@ -1,7 +1,7 @@
 # Keep the two API-specific adapters isolated. A modern entry must never acquire a
 # de.robv.android.xposed reference through R8 inlining or class merging.
--keep class one.yufz.xposedkit.legacy.** { *; }
--keep class one.yufz.xposedkit.modern.** { *; }
+-keep class one.yufz.xposedkit.compat.legacy.** { *; }
+-keep class one.yufz.xposedkit.compat.modern.** { *; }
 -dontwarn io.github.libxposed.annotation.**
 
 # Consumers may package both entry formats in one APK. Keep and rewrite both lists.

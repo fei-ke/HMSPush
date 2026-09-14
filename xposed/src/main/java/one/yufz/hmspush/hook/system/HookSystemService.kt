@@ -4,13 +4,14 @@ import android.app.NotificationManager
 import android.content.Context
 import android.os.Binder
 import android.os.Build
-import de.robv.android.xposed.XposedHelpers
 import one.yufz.hmspush.common.ANDROID_PACKAGE_NAME
 import one.yufz.hmspush.common.IS_SYSTEM_HOOK_READY
 import one.yufz.hmspush.hook.XLog
 import one.yufz.xposed.callMethod
 import one.yufz.xposed.callStaticMethod
 import one.yufz.xposed.deoptimizeMethod
+import one.yufz.xposed.findClass
+import one.yufz.xposed.findMethodExact
 import one.yufz.xposed.get
 import one.yufz.xposed.hook
 import one.yufz.xposed.hookMethod
@@ -32,7 +33,7 @@ class HookSystemService {
     }
 
     fun hook(classLoader: ClassLoader) {
-        val classNotificationManagerService = XposedHelpers.findClass("com.android.server.notification.NotificationManagerService", classLoader)
+        val classNotificationManagerService = classLoader.findClass("com.android.server.notification.NotificationManagerService")
 
         classNotificationManagerService.hookMethod("onStart") {
             doAfter {
@@ -56,7 +57,7 @@ class HookSystemService {
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             //int resolveNotificationUid(String callingPkg, String targetPkg, int callingUid, int userId)
-            XposedHelpers.findMethodExact(classNotificationManagerService, "resolveNotificationUid", String::class.java, String::class.java, Int::class.java, Int::class.java)
+            classNotificationManagerService.findMethodExact("resolveNotificationUid", String::class.java, String::class.java, Int::class.java, Int::class.java)
                 .deoptimizeMethod()
 
             //https://cs.android.com/android/platform/superproject/+/android-cts-10.0_r1:frameworks/base/services/core/java/com/android/server/notification/NotificationManagerService.java;drc=86869c922207a240884697215ba0bf5b89bd0b37;l=1738
@@ -78,7 +79,7 @@ class HookSystemService {
             }
         }
 
-        val classShortcutService = XposedHelpers.findClass("com.android.server.pm.ShortcutService", classLoader)
+        val classShortcutService = classLoader.findClass("com.android.server.pm.ShortcutService")
         ShortcutPermissionHooker.hook(classShortcutService)
     }
 

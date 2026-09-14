@@ -1,4 +1,4 @@
-package one.yufz.xposedkit.legacy
+package one.yufz.xposedkit.compat.legacy
 
 import de.robv.android.xposed.XC_MethodHook
 import de.robv.android.xposed.XposedBridge

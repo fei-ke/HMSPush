@@ -1,4 +1,4 @@
-package one.yufz.xposedkit.modern
+package one.yufz.xposedkit.compat.modern
 
 import io.github.libxposed.api.XposedInterface
 import one.yufz.xposedkit.HookApi

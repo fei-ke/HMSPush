@@ -4,7 +4,7 @@ import android.app.Application
 import android.content.ComponentName
 import android.content.Context
 import android.content.pm.PackageManager
-import de.robv.android.xposed.callbacks.XC_LoadPackage
+import one.yufz.xposedkit.HookTarget
 import one.yufz.xposed.hookMethod
 
 class PinDuoDuo : Common() {
@@ -12,8 +12,8 @@ class PinDuoDuo : Common() {
         private const val TAG = "PddCommon"
     }
 
-    override fun fake(lpparam: XC_LoadPackage.LoadPackageParam): Boolean {
-        super.fake(lpparam)
+    override fun fake(target: HookTarget): Boolean {
+        super.fake(target)
         Application::class.java.hookMethod("attach", Context::class.java) {
             doAfter {
                 val context: Context = thisObject as Context

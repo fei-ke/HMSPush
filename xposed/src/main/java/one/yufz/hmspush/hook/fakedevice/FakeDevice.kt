@@ -1,7 +1,7 @@
 package one.yufz.hmspush.hook.fakedevice
 
-import de.robv.android.xposed.callbacks.XC_LoadPackage
 import one.yufz.hmspush.common.BridgeWrap
+import one.yufz.xposedkit.HookTarget
 import one.yufz.hmspush.hook.XLog
 import one.yufz.xposed.onApplicationAttachContext
 
@@ -27,30 +27,30 @@ object FakeDevice {
         "app.grapheneos.gmscompat.lib",
     )
 
-    fun fake(lpparam: XC_LoadPackage.LoadPackageParam) {
-        XLog.d(TAG, "fake() called with: packageName = ${lpparam.packageName}, processName = ${lpparam.processName}")
-        if (lpparam.packageName in ignoredFakePackage) {
-            XLog.d(TAG, "fake() called, ignore ${lpparam.packageName}")
+    fun fake(target: HookTarget) {
+        XLog.d(TAG, "fake() called with: packageName = ${target.packageName}, processName = ${target.processName}")
+        if (target.packageName in ignoredFakePackage) {
+            XLog.d(TAG, "fake() called, ignore ${target.packageName}")
             return
         }
 
-        val fakes = FakeDeviceConfig[lpparam.packageName] ?: Default
-        fakes.forEach { it.newInstance().fake(lpparam) }
+        val fakes = FakeDeviceConfig[target.packageName] ?: Default
+        fakes.forEach { it.newInstance().fake(target) }
 
-        fakeOthers(lpparam)
+        fakeOthers(target)
     }
 
-    private fun fakeOthers(lpparam: XC_LoadPackage.LoadPackageParam) {
+    private fun fakeOthers(target: HookTarget) {
         onApplicationAttachContext {
             XLog.d(TAG, "${this}.attachBaseContext() called")
             try {
                 if (BridgeWrap.isDisableSignature(this)) {
-                    FakeHmsSignature.hook(lpparam)
+                    FakeHmsSignature.hook(target)
                 }
             } catch (t: Throwable) {
                 XLog.e(TAG, "disable signature error", t)
             }
-            HookHmsDeviceId.hook(lpparam)
+            HookHmsDeviceId.hook(target)
         }
     }
 }

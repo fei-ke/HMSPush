@@ -1,6 +1,6 @@
 package one.yufz.hmspush.hook.fakedevice
 
-import de.robv.android.xposed.callbacks.XC_LoadPackage
+import one.yufz.xposedkit.HookTarget
 import one.yufz.hmspush.hook.XLog
 
 open class Common : IFakeDevice {
@@ -8,8 +8,8 @@ open class Common : IFakeDevice {
         private const val TAG = "Common"
     }
 
-    override fun fake(lpparam: XC_LoadPackage.LoadPackageParam): Boolean {
-        XLog.d(TAG, "fake() called with: packageName = ${lpparam.packageName}")
+    override fun fake(target: HookTarget): Boolean {
+        XLog.d(TAG, "fake() called with: packageName = ${target.packageName}")
         fakeAllBuildInProperties()
         return true
     }

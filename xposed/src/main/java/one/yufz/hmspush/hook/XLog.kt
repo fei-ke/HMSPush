@@ -1,7 +1,7 @@
 package one.yufz.hmspush.hook
 
 import android.util.Log
-import one.yufz.xposed.XposedLogging
+import one.yufz.xposedkit.XposedLogging
 import one.yufz.xposedkit.HookParam
 import java.lang.reflect.Method
 

@@ -19,3 +19,7 @@
 # If you keep the line number information, uncomment this to
 # hide the original source file name.
 #-renamesourcefileattribute SourceFile
+
+# These names are loaded from the legacy and modern Xposed entry resources.
+-keep class one.yufz.hmspush.app.xposed.LegacyHmsPushEntry { *; }
+-keep class one.yufz.hmspush.app.xposed.ModernHmsPushEntry { *; }

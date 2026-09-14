@@ -1,6 +1,6 @@
 package one.yufz.hmspush.hook.bridge
 
-import android.app.AndroidAppHelper
+import one.yufz.xposedkit.currentApplication
 import android.net.Uri
 import android.os.Binder
 import one.yufz.hmspush.common.APPLICATION_ID
@@ -24,7 +24,7 @@ class HookContentProvider {
 
     private fun fromHmsPush() = try {
         val callingUid = Binder.getCallingUid()
-        callingUid == AndroidAppHelper.currentApplication().packageManager.getPackageUid(APPLICATION_ID, 0)
+        callingUid == currentApplication().packageManager.getPackageUid(APPLICATION_ID, 0)
                 || callingUid == 2000 || callingUid == 0
     } catch (e: Throwable) {
         false

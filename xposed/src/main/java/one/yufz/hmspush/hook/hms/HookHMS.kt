@@ -7,7 +7,7 @@ import android.database.CursorWindow
 import android.os.Build
 import com.huawei.android.app.NotificationManagerEx
 import dalvik.system.DexClassLoader
-import de.robv.android.xposed.callbacks.XC_LoadPackage
+import one.yufz.xposedkit.HookTarget
 import one.yufz.hmspush.hook.XLog
 import one.yufz.hmspush.hook.bridge.HookContentProvider
 import one.yufz.hmspush.hook.hms.dummy.HookDummyActivity
@@ -19,7 +19,7 @@ class HookHMS {
         private const val TAG = "HookHMS"
     }
 
-    fun hook(lpparam: XC_LoadPackage.LoadPackageParam) {
+    fun hook(target: HookTarget) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             HiddenApiBypass.addHiddenApiExemptions("")
         }
@@ -62,12 +62,12 @@ class HookHMS {
             CursorWindow::class.java["sCursorWindowSize"] = 1024 * 1024 * 8
         }
 
-        HookContentProvider().hook(lpparam.classLoader)
-        fakeFingerprint(lpparam)
+        HookContentProvider().hook(target.classLoader)
+        fakeFingerprint(target.classLoader)
 
-        HookForegroundService.hook(lpparam.classLoader)
+        HookForegroundService.hook(target.classLoader)
 
-        HookDummyActivity.hook(lpparam.classLoader)
+        HookDummyActivity.hook(target.classLoader)
     }
 
     private fun hookLegacyPush(classLoader: ClassLoader) {
@@ -91,8 +91,8 @@ class HookHMS {
         }
     }
 
-    private fun fakeFingerprint(lpparam: XC_LoadPackage.LoadPackageParam) {
-        lpparam.classLoader.findClass("com.huawei.hms.auth.api.CheckFingerprintRequest")
+    private fun fakeFingerprint(classLoader: ClassLoader) {
+        classLoader.findClass("com.huawei.hms.auth.api.CheckFingerprintRequest")
             .hookMethod("parseEntity", String::class.java) {
                 doBefore {
                     if (Prefs.isDisableSignature()) {

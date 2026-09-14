@@ -1,6 +1,6 @@
 package one.yufz.hmspush.hook.system
 
-import android.app.AndroidAppHelper
+import one.yufz.xposedkit.currentApplication
 import android.app.Application
 import android.app.Notification
 import android.content.Context
@@ -8,9 +8,6 @@ import android.os.Binder
 import android.os.Build
 import android.os.Process
 import android.os.UserHandle
-import de.robv.android.xposed.XposedHelpers.findAndHookMethod
-import de.robv.android.xposed.XposedHelpers.findClass
-import de.robv.android.xposed.XposedHelpers.findMethodExact
 import java.lang.reflect.Method
 import one.yufz.hmspush.common.ANDROID_PACKAGE_NAME
 import one.yufz.hmspush.common.HMS_PACKAGE_NAME
@@ -18,6 +15,8 @@ import one.yufz.hmspush.hook.XLog
 import one.yufz.xposed.HookCallback
 import one.yufz.xposed.HookContext
 import one.yufz.xposed.HookParam
+import one.yufz.xposed.findClass
+import one.yufz.xposed.findMethodExact
 import one.yufz.xposed.hook
 import one.yufz.xposed.hookMethod
 
@@ -32,7 +31,7 @@ object NmsPermissionHooker {
 
     private fun getPackageUid(packageName: String) = getContext().packageManager.getPackageUid(packageName, 0)
 
-    private fun getContext(): Context = AndroidAppHelper.currentApplication()
+    private fun getContext(): Context = currentApplication()
 
     private fun tryHookPermission(packageName: String): Boolean {
         if (packageName != HMS_PACKAGE_NAME && fromHms()) {
@@ -52,21 +51,21 @@ object NmsPermissionHooker {
 
     fun hook(classINotificationManager: Class<*>) {
         //boolean areNotificationsEnabledForPackage(String pkg, int uid);
-        findMethodExact(classINotificationManager, "areNotificationsEnabledForPackage", String::class.java, Int::class.java)
+        classINotificationManager.findMethodExact("areNotificationsEnabledForPackage", String::class.java, Int::class.java)
             .hook(hookPermission(0))
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             //NotificationChannel getNotificationChannelForPackage(String pkg, int uid, String channelId, String conversationId, boolean includeDeleted);
-            findMethodExact(classINotificationManager, "getNotificationChannelForPackage", String::class.java, Int::class.java, String::class.java, String::class.java, Boolean::class.java)
+            classINotificationManager.findMethodExact("getNotificationChannelForPackage", String::class.java, Int::class.java, String::class.java, String::class.java, Boolean::class.java)
                 .hook(hookPermission(0))
         } else {
             //NotificationChannel getNotificationChannelForPackage(String pkg, int uid, String channelId, boolean includeDeleted);
-            findMethodExact(classINotificationManager, "getNotificationChannelForPackage", String::class.java, Int::class.java, String::class.java, Boolean::class.java)
+            classINotificationManager.findMethodExact("getNotificationChannelForPackage", String::class.java, Int::class.java, String::class.java, Boolean::class.java)
                 .hook(hookPermission(0))
         }
 
         //void enqueueNotificationWithTag(String pkg, String opPkg, String tag, int id, Notification notification, int userId)
-        findMethodExact(classINotificationManager, "enqueueNotificationWithTag", String::class.java, String::class.java, String::class.java, Int::class.java, Notification::class.java, Int::class.java)
+        classINotificationManager.findMethodExact("enqueueNotificationWithTag", String::class.java, String::class.java, String::class.java, Int::class.java, Notification::class.java, Int::class.java)
             .hook(hookPermission(0) {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                     args[1] = ANDROID_PACKAGE_NAME
@@ -74,18 +73,18 @@ object NmsPermissionHooker {
             })
 
         //void createNotificationChannelsForPackage(String pkg, int uid, in ParceledListSlice channelsList);
-        findMethodExact(classINotificationManager, "createNotificationChannelsForPackage", String::class.java, Int::class.java, findClass("android.content.pm.ParceledListSlice", null))
+        classINotificationManager.findMethodExact("createNotificationChannelsForPackage", String::class.java, Int::class.java, findClass("android.content.pm.ParceledListSlice", null))
             .hook(hookPermission(0))
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             //void cancelNotificationWithTag(String pkg, String opPkg, String tag, int id, int userId);
-            findMethodExact(classINotificationManager, "cancelNotificationWithTag", String::class.java, String::class.java, String::class.java, Int::class.java, Int::class.java)
+            classINotificationManager.findMethodExact("cancelNotificationWithTag", String::class.java, String::class.java, String::class.java, Int::class.java, Int::class.java)
                 .hook(hookPermission(0) {
                     args[1] = ANDROID_PACKAGE_NAME
                 })
         } else {
             //void cancelNotificationWithTag(String pkg, String opPkg, String tag, int id, int userId);
-            findMethodExact(classINotificationManager, "cancelNotificationWithTag", String::class.java, String::class.java, Int::class.java, Int::class.java)
+            classINotificationManager.findMethodExact("cancelNotificationWithTag", String::class.java, String::class.java, Int::class.java, Int::class.java)
                 .hook(hookPermission(0))
         }
 
@@ -93,17 +92,17 @@ object NmsPermissionHooker {
         //Android 17 QPR3+: void deleteNotificationChannel(String pkg, String channelId, int userId);
         val deleteNotificationChannelMethod = findDeleteNotificationChannelMethod(classINotificationManager)
         if (deleteNotificationChannelMethod == null) {
-            XLog.e(TAG, "deleteNotificationChannel signature not found, skipping channel deletion hook", NoSuchMethodError())
+            XLog.e(TAG, "deleteNotificationChannel signature not found, skipping channel deletion hook", NoSuchMethodException())
         } else {
             deleteNotificationChannelMethod.hook(hookPermission(0))
         }
 
         //ParceledListSlice getAppActiveNotifications(String callingPkg, int userId);
-        findMethodExact(classINotificationManager, "getAppActiveNotifications", String::class.java, Int::class.java)
+        classINotificationManager.findMethodExact("getAppActiveNotifications", String::class.java, Int::class.java)
             .hook(hookPermission(0))
 
         //ParceledListSlice getNotificationChannelsForPackage(String pkg, int uid, boolean includeDeleted);
-        findMethodExact(classINotificationManager, "getNotificationChannelsForPackage", String::class.java, Int::class.java, Boolean::class.java)
+        classINotificationManager.findMethodExact("getNotificationChannelsForPackage", String::class.java, Int::class.java, Boolean::class.java)
             .hook(hookPermission(0))
 
         val deleteNotificationChannelHook: HookContext.() -> Unit = {

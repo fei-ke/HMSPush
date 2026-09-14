@@ -1,7 +1,5 @@
 package one.yufz.xposed
 
-import android.util.Log
-import de.robv.android.xposed.XposedBridge
 import one.yufz.reflectkit.callMethod as reflectCallMethod
 import one.yufz.reflectkit.callStaticMethod as reflectCallStaticMethod
 import one.yufz.reflectkit.findClass as reflectFindClass
@@ -9,8 +7,9 @@ import one.yufz.reflectkit.findField as reflectFindField
 import one.yufz.reflectkit.findMethod
 import one.yufz.reflectkit.newInstance as reflectNewInstance
 import one.yufz.reflectkit.Reflectors
+import one.yufz.xposedkit.XposedRuntime
 import one.yufz.xposedkit.hook as hookWithKit
-import java.lang.reflect.Member
+import java.lang.reflect.Constructor
 import java.lang.reflect.Method
 
 typealias HookCallback = one.yufz.xposedkit.HookCallback
@@ -18,41 +17,11 @@ typealias HookContext = one.yufz.xposedkit.HookContext
 typealias HookParam = one.yufz.xposedkit.HookParam
 typealias HookHandle = one.yufz.xposedkit.HookHandle
 
-/** Framework-independent sink used by module code that needs Xposed-style logging. */
-fun interface XposedLogSink {
-    fun log(priority: Int, tag: String, message: String, throwable: Throwable?)
-}
-
-/**
- * Keeps logging out of shared hook callbacks, whose backend can be legacy Xposed or libxposed.
- * Each framework entry installs its own sink before any hooks are registered.
- */
-object XposedLogging {
-    private val androidLogSink = XposedLogSink { priority, tag, message, throwable ->
-        if (throwable == null) {
-            Log.println(priority, tag, message)
-        } else {
-            Log.println(priority, tag, "$message\n${Log.getStackTraceString(throwable)}")
-        }
-    }
-
-    @Volatile
-    private var sink: XposedLogSink = androidLogSink
-
-    fun initialize(sink: XposedLogSink) {
-        this.sink = sink
-    }
-
-    fun log(priority: Int, tag: String, message: String, throwable: Throwable? = null) {
-        sink.log(priority, tag, message, throwable)
-    }
-}
-
-/** Calls an instance method using legacy Xposed best-match rules. */
+/** Calls an instance method using the established best-match rules. */
 fun Any.callMethod(methodName: String, vararg args: Any): Any? =
     reflectCallMethod(methodName, *args)
 
-/** Calls a static method using legacy Xposed best-match rules. */
+/** Calls a static method using the established best-match rules. */
 fun Class<*>.callStaticMethod(methodName: String, vararg args: Any): Any? =
     reflectCallStaticMethod(methodName, *args)
 
@@ -77,10 +46,35 @@ fun Class<*>.hookAllMethods(methodName: String, callback: HookCallback) =
         .map { it.hookWithKit(callback = callback) }
         .toCollection(linkedSetOf())
 
-/** Calls a constructor using legacy Xposed best-match rules. */
+/** Calls a constructor using the established best-match rules. */
 fun Class<*>.newInstance(vararg args: Any): Any = reflectNewInstance(*args)
 
 fun ClassLoader.findClass(className: String): Class<*> = reflectFindClass(className)
+
+fun findClass(className: String, classLoader: ClassLoader?): Class<*> =
+    Reflectors[classLoader].findClass(className)
+
+fun Class<*>.findMethodExact(methodName: String, vararg parameterTypes: Class<*>): Method =
+    Reflectors[classLoader].findDeclaredMethod(this, methodName, *parameterTypes)
+
+@Suppress("UNCHECKED_CAST")
+fun findConstructorExact(
+    className: String,
+    classLoader: ClassLoader?,
+    vararg parameterTypes: Class<*>,
+): Constructor<*> {
+    val reflector = Reflectors[classLoader]
+    val owner = reflector.findClass(className) as Class<Any>
+    return reflector.findConstructor(owner, *parameterTypes)
+}
+
+fun Class<*>.findMethodsByExactParameters(
+    returnType: Class<*>?,
+    vararg parameterTypes: Class<*>,
+): List<Method> = declaredMethods.filter { method ->
+    (returnType == null || method.returnType == returnType) &&
+        method.parameterTypes.contentEquals(parameterTypes)
+}.onEach { it.isAccessible = true }
 
 inline operator fun <reified T> Any.get(name: String): T = getField(name, T::class.java)!!
 
@@ -128,9 +122,4 @@ fun <T> Any.setField(name: String, value: T?, fieldClass: Class<T>) {
 private fun findField(clazz: Class<*>, fieldName: String) = clazz.reflectFindField(fieldName)
 
 
-private val method_deoptimizeMethod = try {
-    XposedBridge::class.java.getDeclaredMethod("deoptimizeMethod", Member::class.java)
-} catch (e: NoSuchMethodException) {
-    null
-}
-fun Method.deoptimizeMethod() = method_deoptimizeMethod?.invoke(null, this)
+fun Method.deoptimizeMethod() = XposedRuntime.deoptimize(this)

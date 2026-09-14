@@ -64,12 +64,14 @@ android {
 dependencies {
     api(project(":common"))
     api(project(":xposed"))
+    implementation(project(":xposed-kit"))
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
 
-    // Keep Xposed APIs available to avoid stripping code in library modules.
+    // Keep both framework APIs available to compile and shrink the dual-entry module.
     compileOnly(libs.xposed.api)
+    compileOnly(libs.libxposed.api)
 
     implementation(libs.androidx.lifecycle.viewmodel.ktx)
     implementation(libs.androidx.activity.ktx)
