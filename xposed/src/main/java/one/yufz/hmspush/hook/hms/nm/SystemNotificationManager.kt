@@ -101,7 +101,16 @@ class SystemNotificationManager : INotificationManager {
     }
 
     override fun deleteNotificationChannel(packageName: String, channelId: String) {
-        notificationManager.callMethod("deleteNotificationChannel", packageName, channelId)
+        try {
+            notificationManager.callMethod("deleteNotificationChannel", packageName, channelId)
+        } catch (e: NoSuchMethodError) {
+            notificationManager.callMethod(
+                "deleteNotificationChannel",
+                packageName,
+                channelId,
+                getUserId(AndroidAppHelper.currentApplication())
+            )
+        }
     }
 
     override fun getActiveNotifications(packageName: String, userId: Int): Array<StatusBarNotification> {
