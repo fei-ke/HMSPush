@@ -89,8 +89,13 @@ object NmsPermissionHooker {
         }
 
         //void deleteNotificationChannel(String pkg, String channelId);
-        findMethodExact(classINotificationManager, "deleteNotificationChannel", String::class.java, String::class.java)
-            .hook(hookPermission(0))
+        //Android 17 QPR3+: void deleteNotificationChannel(String pkg, String channelId, int userId);
+        val deleteNotificationChannelMethod = try {
+            findMethodExact(classINotificationManager, "deleteNotificationChannel", String::class.java, String::class.java)
+        } catch (e: NoSuchMethodError) {
+            findMethodExact(classINotificationManager, "deleteNotificationChannel", String::class.java, String::class.java, Int::class.java)
+        }
+        deleteNotificationChannelMethod.hook(hookPermission(0))
 
         //ParceledListSlice getAppActiveNotifications(String callingPkg, int userId);
         findMethodExact(classINotificationManager, "getAppActiveNotifications", String::class.java, Int::class.java)
