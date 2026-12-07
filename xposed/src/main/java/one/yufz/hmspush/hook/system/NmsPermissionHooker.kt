@@ -12,6 +12,7 @@ import de.robv.android.xposed.XC_MethodHook
 import de.robv.android.xposed.XposedHelpers.findAndHookMethod
 import de.robv.android.xposed.XposedHelpers.findClass
 import de.robv.android.xposed.XposedHelpers.findMethodExact
+import java.lang.reflect.Method
 import one.yufz.hmspush.common.ANDROID_PACKAGE_NAME
 import one.yufz.hmspush.common.HMS_PACKAGE_NAME
 import one.yufz.hmspush.hook.XLog
@@ -90,12 +91,12 @@ object NmsPermissionHooker {
 
         //void deleteNotificationChannel(String pkg, String channelId);
         //Android 17 QPR3+: void deleteNotificationChannel(String pkg, String channelId, int userId);
-        val deleteNotificationChannelMethod = try {
-            findMethodExact(classINotificationManager, "deleteNotificationChannel", String::class.java, String::class.java)
-        } catch (e: NoSuchMethodError) {
-            findMethodExact(classINotificationManager, "deleteNotificationChannel", String::class.java, String::class.java, Int::class.java)
+        val deleteNotificationChannelMethod = findDeleteNotificationChannelMethod(classINotificationManager)
+        if (deleteNotificationChannelMethod == null) {
+            XLog.e(TAG, "deleteNotificationChannel signature not found, skipping channel deletion hook", NoSuchMethodError())
+        } else {
+            deleteNotificationChannelMethod.hook(hookPermission(0))
         }
-        deleteNotificationChannelMethod.hook(hookPermission(0))
 
         //ParceledListSlice getAppActiveNotifications(String callingPkg, int userId);
         findMethodExact(classINotificationManager, "getAppActiveNotifications", String::class.java, Int::class.java)
@@ -139,4 +140,17 @@ object NmsPermissionHooker {
                 )
         }
     }
+    private fun findDeleteNotificationChannelMethod(clazz: Class<*>): Method? {
+        val methods = (clazz.methods.asSequence() + clazz.declaredMethods.asSequence()).distinctBy { it.toGenericString() }
+        return methods.firstOrNull { method ->
+            method.name == "deleteNotificationChannel" && method.parameterTypes.contentEquals(
+                arrayOf(String::class.java, String::class.java, Int::class.javaPrimitiveType)
+            )
+        } ?: methods.firstOrNull { method ->
+            method.name == "deleteNotificationChannel" && method.parameterTypes.contentEquals(
+                arrayOf(String::class.java, String::class.java)
+            )
+        }
+    }
+
 }

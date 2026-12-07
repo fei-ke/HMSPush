@@ -104,12 +104,16 @@ class SystemNotificationManager : INotificationManager {
         try {
             notificationManager.callMethod("deleteNotificationChannel", packageName, channelId)
         } catch (e: NoSuchMethodError) {
-            notificationManager.callMethod(
-                "deleteNotificationChannel",
-                packageName,
-                channelId,
-                getUserId(AndroidAppHelper.currentApplication())
-            )
+            try {
+                notificationManager.callMethod(
+                    "deleteNotificationChannel",
+                    packageName,
+                    channelId,
+                    getUserId(AndroidAppHelper.currentApplication())
+                )
+            } catch (e: NoSuchMethodError) {
+                XLog.e(TAG, "deleteNotificationChannel signature not found, skipping channel deletion", e)
+            }
         }
     }
 
