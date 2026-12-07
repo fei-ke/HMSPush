@@ -93,9 +93,14 @@ object NmsPermissionHooker {
         val deleteNotificationChannelMethod = try {
             findMethodExact(classINotificationManager, "deleteNotificationChannel", String::class.java, String::class.java)
         } catch (e: NoSuchMethodError) {
-            findMethodExact(classINotificationManager, "deleteNotificationChannel", String::class.java, String::class.java, Int::class.java)
+            try {
+                findMethodExact(classINotificationManager, "deleteNotificationChannel", String::class.java, String::class.java, Int::class.java)
+            } catch (e: NoSuchMethodError) {
+                XLog.e(TAG, "deleteNotificationChannel signature not found, skipping channel deletion hook", e)
+                null
+            }
         }
-        deleteNotificationChannelMethod.hook(hookPermission(0))
+        deleteNotificationChannelMethod?.hook(hookPermission(0))
 
         //ParceledListSlice getAppActiveNotifications(String callingPkg, int userId);
         findMethodExact(classINotificationManager, "getAppActiveNotifications", String::class.java, Int::class.java)
