@@ -15,9 +15,11 @@ import one.yufz.xposedkit.XposedRuntime
  */
 abstract class ModernXposedEntry : XposedModule() {
     private lateinit var processName: String
+    private var isSystemServer = false
 
     final override fun onModuleLoaded(param: ModuleLoadedParam) {
         processName = param.processName
+        isSystemServer = param.isSystemServer
         XposedHooks.initialize(LibXposedApi(this))
         XposedLogging.initialize { priority, tag, message, throwable ->
             log(priority, tag, message, throwable)
@@ -26,6 +28,8 @@ abstract class ModernXposedEntry : XposedModule() {
     }
 
     final override fun onPackageReady(param: PackageReadyParam) {
+        if (isSystemServer) return
+
         onPackageReady(
             HookTarget(
                 packageName = param.packageName,

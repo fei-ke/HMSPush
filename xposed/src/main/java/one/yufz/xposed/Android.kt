@@ -24,14 +24,14 @@ fun onApplicationAttachContext(callback: Application.() -> Unit) {
 }
 
 fun onDexClassLoaderLoaded(callback: ClassLoader.(unhook: () -> Unit) -> Unit) {
+    val onceKey = Any()
     var unhooks: Set<HookHandle>? = null
 
     unhooks = BaseDexClassLoader::class.java.hookAllConstructor {
         doAfter {
-            val hookContext = this@hookAllConstructor
             val dexClassLoader = thisObject as ClassLoader
 
-            hookContext.doOnce(dexClassLoader) {
+            onceKey.doOnce(dexClassLoader) {
                 callback(dexClassLoader) {
                     unhooks?.forEach { it.unhook() }
                 }

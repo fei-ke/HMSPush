@@ -23,6 +23,8 @@ HMS Core 是华为提供的一套服务，其中包含了推送功能，可以�
 - 杀掉应用测试推送是否生效（可以使用QQ测试）
 　　
 ### 注意：
+- 框架兼容性：支持仅提供 Legacy Xposed API 82 的框架（如 LSPatch）和 Modern libxposed API 102+ 框架（如 Vector 2.2+、LSPosed 2.2+）。不支持 libxposed API 100/101（如 LSPosed 1.9.2、Vector 1.10–2.1）。
+
 - 并不是所有应用都支持 HMS 推送，目前测试已支持大部分应用，比如 QQ、抖音、知乎、酷安等，闲鱼、淘宝、饿了么等 v0.0.13 起已支持
 
 - **微信不支持，因为微信没有接入 HMS 服务**

@@ -4,7 +4,6 @@ import one.yufz.reflectkit.callMethod as reflectCallMethod
 import one.yufz.reflectkit.callStaticMethod as reflectCallStaticMethod
 import one.yufz.reflectkit.findClass as reflectFindClass
 import one.yufz.reflectkit.findField as reflectFindField
-import one.yufz.reflectkit.findMethod
 import one.yufz.reflectkit.newInstance as reflectNewInstance
 import one.yufz.reflectkit.Reflectors
 import one.yufz.xposedkit.XposedRuntime
@@ -26,7 +25,7 @@ fun Class<*>.callStaticMethod(methodName: String, vararg args: Any): Any? =
     reflectCallStaticMethod(methodName, *args)
 
 fun Class<*>.hookMethod(methodName: String, vararg parameterTypes: Class<*>, callback: HookCallback) =
-    findMethod(methodName, *parameterTypes).hookWithKit(callback = callback)
+    findMethodExact(methodName, *parameterTypes).hookWithKit(callback = callback)
 
 fun Class<*>.hookConstructor(vararg parameterTypes: Class<*>, callback: HookCallback) =
     Reflectors[classLoader].findConstructor(this, *parameterTypes).hookWithKit(callback = callback)

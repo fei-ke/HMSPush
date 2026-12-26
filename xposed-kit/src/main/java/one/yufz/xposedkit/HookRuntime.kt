@@ -59,8 +59,8 @@ internal object HookDispatch {
             initialOutcome = null,
             control = hook.control,
         )
+        val replacement = hook.context.replaceAction
         return try {
-            val replacement = hook.context.replaceAction
             if (replacement != null) {
                 param.result = replacement(param)
             } else {
@@ -68,6 +68,7 @@ internal object HookDispatch {
             }
             param.beforeDecision()
         } catch (throwable: Throwable) {
+            if (replacement != null) return HookDecision.Throw(throwable)
             when (policy) {
                 CallbackErrorPolicy.PROTECTIVE -> {
                     originalArguments.copyInto(arguments)

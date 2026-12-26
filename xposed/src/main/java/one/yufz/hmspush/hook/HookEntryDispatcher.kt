@@ -1,5 +1,6 @@
 package one.yufz.hmspush.hook
 
+import android.os.Process
 import one.yufz.hmspush.common.ANDROID_PACKAGE_NAME
 import one.yufz.hmspush.common.HMS_CORE_PROCESS
 import one.yufz.hmspush.common.HMS_PACKAGE_NAME
@@ -26,23 +27,32 @@ object HookEntryDispatcher {
         }
     }
 
+    internal enum class Route { SYSTEM_SERVER, HMS, FAKE_DEVICE, IGNORE }
+
     private fun hook(target: HookTarget) {
-        if (target.processName == ANDROID_PACKAGE_NAME) {
-            if (target.packageName == ANDROID_PACKAGE_NAME) {
-                HookSystemService().hook(target.classLoader)
+        when (route(target, Process.myUid())) {
+            Route.SYSTEM_SERVER -> HookSystemService().hook(target.classLoader)
+            Route.HMS -> HookHMS().hook(target)
+            Route.FAKE_DEVICE -> FakeDevice.fake(target)
+            Route.IGNORE -> Unit
+        }
+    }
+
+    internal fun route(target: HookTarget, uid: Int): Route {
+        val isSystemServerProcess =
+            target.processName == ANDROID_PACKAGE_NAME || target.processName == "system"
+        if (isSystemServerProcess || uid == Process.SYSTEM_UID) {
+            return if (isSystemServerProcess && target.packageName == ANDROID_PACKAGE_NAME) {
+                Route.SYSTEM_SERVER
+            } else {
+                Route.IGNORE
             }
-            return
         }
 
-        if (target.packageName == HMS_PACKAGE_NAME) {
-            if (target.processName == HMS_CORE_PROCESS) {
-                HookHMS().hook(target)
-            }
-            return
+        return when (target.packageName) {
+            HMS_PACKAGE_NAME -> if (target.processName == HMS_CORE_PROCESS) Route.HMS else Route.IGNORE
+            "com.android.systemui" -> Route.IGNORE
+            else -> Route.FAKE_DEVICE
         }
-
-        if (target.packageName == "com.android.systemui") return
-
-        FakeDevice.fake(target)
     }
 }

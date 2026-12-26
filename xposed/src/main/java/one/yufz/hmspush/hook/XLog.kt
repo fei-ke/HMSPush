@@ -7,15 +7,15 @@ import java.lang.reflect.Method
 
 object XLog {
     fun d(tag: String, message: String?) {
-        XposedLogging.log(Log.DEBUG, tag, message.toString())
+        XposedLogging.log(Log.DEBUG, "[HMSPush] $tag", message.toString())
     }
 
     fun i(tag: String, message: String?) {
-        XposedLogging.log(Log.INFO, tag, message.toString())
+        XposedLogging.log(Log.INFO, "[HMSPush] $tag", message.toString())
     }
 
     fun e(tag: String, message: String?, throwable: Throwable?) {
-        XposedLogging.log(Log.ERROR, tag, message.toString(), throwable)
+        XposedLogging.log(Log.ERROR, "[HMSPush] $tag", message.toString(), throwable)
     }
 
     fun HookParam.logMethod(tag: String, stackTrace: Boolean = false) {

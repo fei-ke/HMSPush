@@ -41,6 +41,8 @@ jobs:
 
     - name: Grant execute permission for gradlew
       run: chmod +x gradlew
+    - name: Run unit tests
+      run: ./gradlew :reflect-kit:test :xposed-kit:testDebugUnitTest :xposed:testDebugUnitTest :app:testDebugUnitTest
     - name: Build with Gradle
       run: ./gradlew assemble
 

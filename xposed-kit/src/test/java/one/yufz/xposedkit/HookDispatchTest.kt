@@ -36,6 +36,24 @@ class HookDispatchTest {
     }
 
     @Test
+    fun replacementFailurePropagatesUnderDefaultProtectivePolicy() {
+        val failure = IllegalStateException("replacement failed")
+        val hook = prepareHook { replace { throw failure } }
+
+        val decision = HookDispatch.before(
+            hook = hook,
+            executable = executable,
+            thisObject = Target(),
+            arguments = arrayOf("input"),
+            extras = mutableMapOf(),
+            policy = HookOptions().callbackErrorPolicy,
+            onProtectiveError = { error("must not report") },
+        )
+
+        assertSame(failure, (decision as HookDecision.Throw).throwable)
+    }
+
+    @Test
     fun passthroughBeforeFailureBecomesThrownDecision() {
         val failure = IllegalArgumentException("bad input")
         val hook = prepareHook {

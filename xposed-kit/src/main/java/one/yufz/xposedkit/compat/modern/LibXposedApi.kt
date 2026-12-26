@@ -63,7 +63,7 @@ class LibXposedApi(
             // The adapter normalizes callback errors itself and must propagate a
             // HookOutcome.Thrown, including exceptions originating from proceed().
             .setExceptionMode(XposedInterface.ExceptionMode.PASSTHROUGH)
-            .setId(options.id)
+            .apply { options.id?.let(::setId) }
             .intercept(createHooker(options, hook))
         return ModernHookHandle(executable, options, key, delegate)
     }
