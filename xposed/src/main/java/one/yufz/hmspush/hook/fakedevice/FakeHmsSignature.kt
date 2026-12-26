@@ -7,6 +7,7 @@ import one.yufz.xposedkit.HookTarget
 import one.yufz.hmspush.common.HMS_CORE_SIGNATURE
 import one.yufz.hmspush.common.HMS_PACKAGE_NAME
 import one.yufz.hmspush.hook.XLog
+import one.yufz.reflectkit.Reflector
 import one.yufz.xposed.*
 import one.yufz.xposedkit.HookHandle
 
@@ -45,8 +46,11 @@ object FakeHmsSignature {
         if (verifyApkHashHooked) return
 
         try {
-            classLoader.findClass("com.huawei.hms.utils.ReadApkFileUtil")
-                .hookMethod("verifyApkHash", String::class.java) { replace { true } }
+            // A shared reflector would retain every probed DexClassLoader, even on a miss.
+            val reflector = Reflector(classLoader)
+            val clazz = reflector.findClass("com.huawei.hms.utils.ReadApkFileUtil")
+            reflector.findDeclaredMethod(clazz, "verifyApkHash", String::class.java)
+                .hook { replace { true } }
 
             XLog.d(TAG, "tryHookVerifyApkHash: verifyApkHash() hooked")
 

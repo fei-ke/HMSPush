@@ -11,6 +11,7 @@ import one.yufz.xposedkit.HookTarget
 import one.yufz.hmspush.hook.XLog
 import one.yufz.hmspush.hook.bridge.HookContentProvider
 import one.yufz.hmspush.hook.hms.dummy.HookDummyActivity
+import one.yufz.reflectkit.Reflector
 import one.yufz.xposed.*
 import org.lsposed.hiddenapibypass.HiddenApiBypass
 
@@ -74,7 +75,7 @@ class HookHMS {
         XLog.d(TAG, "hookLegacyPush() called with: classLoader = $classLoader")
 
         try {
-            classLoader.findClass("com.huawei.hms.pushnc.entity.PushSelfShowMessage")
+            Reflector(classLoader).findClass("com.huawei.hms.pushnc.entity.PushSelfShowMessage")
         } catch (e: ClassNotFoundException) {
             XLog.d(TAG, "PushSelfShowMessage not Found, stop hook")
             return

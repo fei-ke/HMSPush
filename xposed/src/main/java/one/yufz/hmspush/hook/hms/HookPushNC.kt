@@ -5,6 +5,7 @@ import android.app.Notification
 import android.app.NotificationChannel
 import com.huawei.android.app.NotificationManagerEx
 import one.yufz.hmspush.hook.XLog
+import one.yufz.reflectkit.Reflector
 import one.yufz.xposed.findClass
 import one.yufz.xposed.hookMethod
 
@@ -12,12 +13,7 @@ object HookPushNC {
     private const val TAG = "HookPushNC"
 
     fun canHook(classLoader: ClassLoader): Boolean {
-        return try {
-            classLoader.findClass("com.huawei.hsf.notification.HwNotificationManager")
-            true
-        } catch (e: ClassNotFoundException) {
-            false
-        }
+        return Reflector(classLoader).findClassOrNull("com.huawei.hsf.notification.HwNotificationManager") != null
     }
 
     fun hook(classLoader: ClassLoader) {

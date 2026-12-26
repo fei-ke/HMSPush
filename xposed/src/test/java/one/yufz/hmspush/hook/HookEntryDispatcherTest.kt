@@ -29,6 +29,16 @@ class HookEntryDispatcherTest {
     }
 
     @Test
+    fun ignoresSecondaryUserSystemUid() {
+        assertEquals(Route.IGNORE, route("com.example.app", uid = 1_001_000))
+    }
+
+    @Test
+    fun secondaryUserOrdinaryAppUsesFakeDevice() {
+        assertEquals(Route.FAKE_DEVICE, route("com.example.app", uid = 1_010_001))
+    }
+
+    @Test
     fun onlyHmsCoreProcessUsesHmsHook() {
         assertEquals(Route.HMS, route("com.huawei.hwid", "com.huawei.hwid.core"))
         assertEquals(Route.IGNORE, route("com.huawei.hwid"))

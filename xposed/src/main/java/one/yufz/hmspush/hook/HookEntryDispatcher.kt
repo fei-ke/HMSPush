@@ -13,6 +13,10 @@ import one.yufz.xposedkit.HookTarget
 /** Routes framework lifecycle events without exposing a framework-specific parameter type. */
 object HookEntryDispatcher {
     private const val TAG = "HookEntryDispatcher"
+    private const val PER_USER_RANGE = 100_000
+
+    private fun isSystemUid(uid: Int): Boolean =
+        uid >= 0 && uid % PER_USER_RANGE == Process.SYSTEM_UID
 
     fun onTargetReady(target: HookTarget) {
         doOnce(target.classLoader) {
@@ -41,7 +45,7 @@ object HookEntryDispatcher {
     internal fun route(target: HookTarget, uid: Int): Route {
         val isSystemServerProcess =
             target.processName == ANDROID_PACKAGE_NAME || target.processName == "system"
-        if (isSystemServerProcess || uid == Process.SYSTEM_UID) {
+        if (isSystemServerProcess || isSystemUid(uid)) {
             return if (isSystemServerProcess && target.packageName == ANDROID_PACKAGE_NAME) {
                 Route.SYSTEM_SERVER
             } else {
