@@ -46,13 +46,9 @@
     <string name="icon_contributors">Contributors: </string>
     <string name="icon_library_notice">
          <![CDATA[
-        The default icon library comes from <a href="https://github.com/fankes/AndroidNotifyIconAdapt">AndroidNotifyIconAdapt</a>,
-        which is an online rule repository founded and maintained by <a href="https://github.com/fankes">@fankes</a>,
-        the project aims to adapt notification icons and repair non-standard APP and vendor icons for Android in China.
+        The default library uses open-source icons from BetterAndroid’s <a href="https://github.com/BetterAndroid/android-notification-icon-project">Android Notification Icon Project (ANIP)</a>, licensed under Apache-2.0.
         <br/>
-        All icon data is owned by <a href="https://github.com/fankes">@fankes</a> and all contributors.
-        <br/>
-        You can also input other compatible icon library addresses.
+        You can enter a custom mirror URL, an anip-release.json or .zip URL, or a compatible icon library URL.
         ]]>
     </string>
     <string name="keep_alive">Keep HMS Core Alive</string>

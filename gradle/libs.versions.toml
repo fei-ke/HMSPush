@@ -19,6 +19,8 @@ kotlinxCoroutinesTest = "1.10.2"
 
 
 [libraries]
+androidsvg = { module = "com.caverock:androidsvg-aar", version = "1.4" }
+json = { module = "org.json:json", version = "20240303" }
 androidx-lifecycle-viewmodel-ktx = { group = "androidx.lifecycle", name = "lifecycle-viewmodel-ktx", version.ref = "lifecycle" }
 androidx-lifecycle-viewmodel-compose = { group = "androidx.lifecycle", name = "lifecycle-viewmodel-compose", version.ref = "lifecycle" }
 androidx-lifecycle-viewmodel-navigation3 = { module = "androidx.lifecycle:lifecycle-viewmodel-navigation3", version.ref = "lifecycle" }

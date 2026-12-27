@@ -2,7 +2,10 @@ package one.yufz.hmspush.app.icon
 
 import com.airbnb.mvrx.MavericksState
 import com.airbnb.mvrx.MavericksViewModel
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import one.yufz.hmspush.R
@@ -10,9 +13,6 @@ import one.yufz.hmspush.app.App
 import one.yufz.hmspush.app.HmsPushClient
 import one.yufz.hmspush.app.prefs.AppPrefs
 import one.yufz.hmspush.common.IconData
-import org.json.JSONArray
-import org.json.JSONObject
-import java.net.URL
 
 data class IconState(
     val icons: List<IconData> = emptyList(),
@@ -27,14 +27,12 @@ data class IconState(
 }
 
 class IconViewModel(initialState: IconState) : MavericksViewModel<IconState>(initialState) {
-    companion object {
-        private const val TAG = "IconViewModel"
-    }
-
     data class ImportState(val loading: Boolean, val info: String? = null)
 
     private val app = App.instance
     private val appPrefs = AppPrefs(app)
+
+    private var importJob: Job? = null
 
     init {
         loadIcon()
@@ -45,16 +43,24 @@ class IconViewModel(initialState: IconState) : MavericksViewModel<IconState>(ini
     }
 
     fun fetchIconFromUrl(url: String) {
-        viewModelScope.launch(Dispatchers.IO) {
-            appPrefs.customIconUrl = url
-            setState { copy(importState = ImportState(true)) }
+        importJob?.cancel()
+        importJob = viewModelScope.launch {
+            appPrefs.customIconUrl = url.trim()
+            val effectiveUrl = appPrefs.customIconUrl
+            setState { copy(customIconUrl = effectiveUrl, importState = ImportState(true)) }
 
             try {
-                readIconFromUrl(url).forEach {
-                    HmsPushClient.saveIcon(it)
+                withContext(Dispatchers.IO) {
+                    AnipIconRepository.fetch(effectiveUrl).forEach {
+                        ensureActive()
+                        HmsPushClient.saveIcon(it)
+                    }
                 }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Throwable) {
-                setState { copy(importState = ImportState(false, e.message)) }
+                ensureActive()
+                setState { copy(importState = ImportState(false, e.message ?: e.javaClass.simpleName)) }
                 return@launch
             }
 
@@ -71,21 +77,8 @@ class IconViewModel(initialState: IconState) : MavericksViewModel<IconState>(ini
         }
     }
 
-    private suspend fun readIconFromUrl(url: String): List<IconData> {
-        return withContext(Dispatchers.IO) {
-            val jsonString = URL(url).readText()
-            val jsonArray = JSONArray(jsonString)
-            val iconList = ArrayList<IconData>(jsonArray.length())
-
-            for (i in 0 until jsonArray.length()) {
-                val obj = jsonArray.get(i) as JSONObject
-                iconList.add(IconData.fromJson(obj))
-            }
-            iconList
-        }
-    }
-
     fun cancelImport() {
+        importJob?.cancel()
         setState { copy(importState = ImportState(false)) }
     }
 

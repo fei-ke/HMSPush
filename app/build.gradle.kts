@@ -66,6 +66,8 @@ dependencies {
     api(project(":xposed"))
     implementation(project(":xposed-kit"))
 
+    implementation(libs.androidsvg)
+    testImplementation(libs.json)
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
 

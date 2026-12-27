@@ -41,7 +41,7 @@ HMS Core 是华为提供的一套服务，其中包含了推送功能，可以�
 - [XposedBridge](https://github.com/rovo89/XposedBridge) legacy Xposed framework APIs
 - [libxposed API](https://github.com/libxposed/api) modern Xposed framework APIs
 - [LSPatch](https://github.com/LSPosed/LSPatch) 免 Root Xposed 框架
-- [AndroidNotifyIconAdapt](https://github.com/fankes/AndroidNotifyIconAdapt) 图标库
+- [Android Notification Icon Project (ANIP)](https://github.com/BetterAndroid/android-notification-icon-project) 图标库
 
 ### 反馈
 [Github Issues](https://github.com/fei-ke/HMSPush/issues)、[Telegram Group](https://t.me/HMSPush)、[Email](mailto:hmspush@yufz.one)
