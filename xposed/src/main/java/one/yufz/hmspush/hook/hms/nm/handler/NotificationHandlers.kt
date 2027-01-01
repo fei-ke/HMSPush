@@ -10,6 +10,7 @@ object NotificationHandlers {
         LocalOnlyFlagHandler(),
         LabelHandler(),
         IconHandler(),
+        DirectActivityIntentHandler(),
         GroupNotificationHandler(),
         GroupByIdHandler(),
         FinalHandler()

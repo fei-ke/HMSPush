@@ -105,7 +105,7 @@ HMS Core 的 Push 逻辑位于动态加载的 Kit 模块，而非主 APK。`Hook
    - `isSupportHmsNc(HsfApi)` → 返回 `true`
    - `areNotificationsEnabled`、`createNotificationChannels`、`getNotificationChannels`（实际返回单个 Channel）、`deleteNotificationChannel`、`notify`、`cancelNotification` → 转发给 `NotificationManagerEx`。
 3. **Legacy 兜底**：若 Push ClassLoader 不存在 `HwNotificationManager` 但存在 `PushSelfShowMessage`，则 Hook `Class.forName`，将对 `com.huawei.android.app.NotificationManagerEx` 的反射请求导向模块内同名类。
-4. **辅助调整**：Hook `PendingIntent.getActivity(Context,int,Intent,int)`，为 `PushEarthquakeActivity` 追加 `FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS`。
+4. **辅助调整**：Hook `PendingIntent.getActivity`（4 参 / 5 参）与 `PendingIntent.getBroadcast`（4 参），为 `PushEarthquakeActivity` 追加 `FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS`，并在进程内弱引用缓存点击事件（`selfshow_event_id == "1"`）的 `selfshow_info` 供 `DirectActivityIntentHandler` 使用。
 
 ### 4.2 两套通知后端
 
@@ -137,9 +137,10 @@ HMS Core 的 Push 逻辑位于动态加载的 Kit 模块，而非主 APK。`Hook
 | 1 | `LocalOnlyFlagHandler` | 清除 `FLAG_LOCAL_ONLY` 与旧版 extras |
 | 2 | `LabelHandler` | 仅 Self 后端设置目标应用名 `subText` |
 | 3 | `IconHandler` | 按配置替换 small icon 与 tint color |
-| 4 | `GroupNotificationHandler` | 按目标包分组，发完 child 后直接向后端发布克隆的 summary（不经过后续 Handler） |
-| 5 | `GroupByIdHandler` | 同 ID 已存在时合并为 `InboxStyle` |
-| 6 | `FinalHandler` | 调用通知后端发布，终止责任链 |
+| 4 | `DirectActivityIntentHandler` | 按配置将 `contentIntent` 从 HMS 中转页改写为可安全直达的目标应用 Activity（解析/权限校验失败时保留原 `contentIntent`） |
+| 5 | `GroupNotificationHandler` | 按目标包分组，发完 child 后直接向后端发布克隆的 summary（不经过后续 Handler） |
+| 6 | `GroupByIdHandler` | 同 ID 已存在时合并为 `InboxStyle` |
+| 7 | `FinalHandler` | 调用通知后端发布，终止责任链 |
 
 ## 5. Binder 桥、注册与注销
 
@@ -156,7 +157,7 @@ HMS Core 的 Push 逻辑位于动态加载的 Kit 模块，而非主 APK。`Hook
 
 - **AIDL 与存储**：提供版本查询、注册列表/模拟注销、推送历史、`PrefsModel` 读写、图标读写（批量 `getAllIcon()` 通过 `ParcelFileDescriptor` 传递文件，避免大对象塞入 Binder）、杀 HMS 进程、清理 HMS Channel。数据存放在 HMS Core 的 device-protected storage。
 - **契约约束**：跨进程兼容性通过 `API_VERSION` 按严格相等校验（升级契约须同步递增）；`ContentModel` 依赖无参构造与静态 `PROPERTIES` 做反射序列化，新增字段须同步更新主构造、默认值与 `PROPERTIES`。
-- **偏好生效时机**：`groupMessageById`、`useCustomIcon`、`tintIconColor` 下一条通知生效；`keepAlive` 控制 HMS 前台服务（不影响 `system_server` 绑定）；`hideAppIcon` 在 App 侧直接启停 launcher alias；`disableSignature` 在 HMS 侧即时生效，在目标应用侧需重启目标进程生效。
+- **偏好生效时机**：`groupMessageById`、`directOpenActivity`、`useCustomIcon`、`tintIconColor` 下一条通知生效；`keepAlive` 控制 HMS 前台服务（不影响 `system_server` 绑定）；`hideAppIcon` 在 App 侧直接启停 launcher alias；`disableSignature` 在 HMS 侧即时生效，在目标应用侧需重启目标进程生效。
 
 ### 5.2 注册观察、模拟注销与 Legacy Token
 
