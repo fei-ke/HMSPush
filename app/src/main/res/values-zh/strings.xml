@@ -33,6 +33,8 @@
 
     <string name="keep_history_message">保留历史消息</string>
     <string name="keep_history_message_summary">一些应用，比如 QQ 默认只显示最新一条消息，开启此开关可保留历史消息</string>
+    <string name="direct_open_activity">通知直达目标页面</string>
+    <string name="direct_open_activity_summary">跳过 HMS Core 中转页，支持系统下拉通知打开小窗。开启后将跳过 HMS 点击统计回执；无法安全直达的通知会自动保持原行为</string>
 
     <string name="notification_icon">自定义通知图标</string>
     <string name="tint_notification_icon">通知栏图标染色</string>

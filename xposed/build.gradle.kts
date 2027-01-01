@@ -28,5 +28,6 @@ dependencies {
     implementation(project(":reflect-kit"))
     implementation(libs.hiddenapibypass)
 
+    testImplementation(libs.json)
     testImplementation(libs.junit)
 }

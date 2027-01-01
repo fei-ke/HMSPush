@@ -20,6 +20,7 @@ import androidx.compose.material.icons.outlined.Computer
 import androidx.compose.material.icons.outlined.FormatColorFill
 import androidx.compose.material.icons.outlined.FormatListBulleted
 import androidx.compose.material.icons.outlined.Palette
+import androidx.compose.material.icons.outlined.PictureInPictureAlt
 import androidx.compose.material.icons.outlined.RemoveModerator
 import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.AlertDialog
@@ -109,6 +110,15 @@ fun SettingsScreen(viewModel: SettingsViewModel = mavericksViewModel()) {
                     checked = preferences.groupMessageById,
                     onCheckedChange = {
                         viewModel.updatePreference { groupMessageById = it }
+                    }
+                )
+                SwitchPreference(
+                    title = stringResource(id = R.string.direct_open_activity),
+                    summary = stringResource(id = R.string.direct_open_activity_summary),
+                    icon = Icons.Outlined.PictureInPictureAlt,
+                    checked = preferences.directOpenActivity,
+                    onCheckedChange = {
+                        viewModel.updatePreference { directOpenActivity = it }
                     }
                 )
                 SwitchPreference(

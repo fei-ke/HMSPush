@@ -34,6 +34,8 @@
 
     <string name="keep_history_message">Keep History Messages</string>
     <string name="keep_history_message_summary">Some Apps like QQ only show the latest message, turn on this switch to keep the history</string>
+    <string name="direct_open_activity">Open Target Activity Directly</string>
+    <string name="direct_open_activity_summary">Bypass the HMS Core trampoline Activity so pulling down a notification can open the app in a floating/pop-up window. Skips HMS click analytics; notifications that cannot be safely resolved fall back automatically</string>
 
     <string name="notification_icon">Custom Notification Icon</string>
     <string name="tint_notification_icon">Tint Icon Color On Notification Panel</string>
